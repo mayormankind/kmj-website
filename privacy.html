@@ -43,7 +43,7 @@
 
     <main class="max-w-4xl mx-auto px-6 py-16">
         <h1 class="text-4xl font-bold mb-4" style="font-family:'Playfair Display',serif;">Privacy Policy</h1>
-        <p class="text-gray-500 mb-10">Last updated: October 2025</p>
+        <p class="text-gray-500 mb-10">Last updated: December 2026</p>
 
         <section class="prose prose-lg max-w-none space-y-8">
 
@@ -60,7 +60,7 @@
                 <h2 class="text-2xl font-semibold mb-3">2. Information We Collect</h2>
                 <p>We collect personal information that you voluntarily provide to us when you:</p>
                 <ul class="list-disc pl-6 space-y-1 mt-2">
-                    <li>Fill out our contact or booking form (name, email address, phone number, event type, and message)</li>
+                    <li>Fill out our contact or booking form (name, email address, phone number, event type, proposed date, guest count, dietary needs, and message). The form prepares a WhatsApp message for you to review and send yourself; nothing is sent until you press send in WhatsApp.</li>
                     <li>Subscribe to our newsletter (email address)</li>
                     <li>Contact us directly via phone or email</li>
                 </ul>
@@ -83,7 +83,7 @@
                 <h2 class="text-2xl font-semibold mb-3">4. How We Share Your Information</h2>
                 <p>We do not sell, trade, or rent your personal information to third parties. We may share your information with:</p>
                 <ul class="list-disc pl-6 space-y-1 mt-2">
-                    <li><strong>EmailJS</strong> — our contact form delivery service, used to transmit form submissions to our inbox</li>
+                    <li><strong>WhatsApp</strong> — if you choose to send your enquiry through WhatsApp, the details you filled in are shared with us through WhatsApp</li>
                     <li><strong>Service vendors</strong> — trusted event vendors we may coordinate with on your behalf, only with your prior consent</li>
                     <li><strong>Legal authorities</strong> — if required by law or to protect our rights</li>
                 </ul>
@@ -101,7 +101,6 @@
                     <li>Tailwind CSS CDN (for styling)</li>
                     <li>Google Fonts (for typography)</li>
                     <li>Font Awesome CDN (for icons)</li>
-                    <li>EmailJS (for contact form delivery)</li>
                     <li>Unsplash (for images)</li>
                 </ul>
                 <p class="mt-2">These third-party services may collect IP addresses or usage data as part of their standard operation, subject to their own privacy policies.</p>
@@ -121,7 +120,7 @@
 
             <div>
                 <h2 class="text-2xl font-semibold mb-3">8. Security</h2>
-                <p>We take reasonable technical and organizational measures to protect your personal information against unauthorized access, alteration, disclosure, or destruction. Our website is served over HTTPS. Contact form data is transmitted via EmailJS's encrypted service.</p>
+                <p>We take reasonable technical and organizational measures to protect your personal information against unauthorized access, alteration, disclosure, or destruction. Our website is served over HTTPS. Enquiry details are only sent when you choose to send them, for example through WhatsApp.</p>
             </div>
 
             <div>
@@ -150,7 +149,7 @@
 
     <footer class="bg-gray-900 text-white py-8 mt-16">
         <div class="max-w-4xl mx-auto px-6 text-center text-gray-400">
-            <p>&copy; 2025 KMJ Catering &amp; Events. All rights reserved.</p>
+            <p>&copy; <span id="current-year">2026</span> KMJ Catering &amp; Events. All rights reserved.</p>
             <div class="mt-2 space-x-4">
                 <a href="/" class="hover:text-pink-400 transition-colors">Home</a>
                 <a href="/privacy.html" class="hover:text-pink-400 transition-colors">Privacy Policy</a>
@@ -158,5 +157,8 @@
         </div>
     </footer>
 
+    <script>
+        document.getElementById('current-year').textContent = new Date().getFullYear();
+    </script>
 </body>
 </html>

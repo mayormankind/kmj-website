@@ -28,7 +28,7 @@
             anchor.addEventListener('click', function(e) {
                 e.preventDefault();
                 const targetId = this.getAttribute('href');
-                const targetElement = document.querySelector(targetId);
+                const targetElement = targetId.length > 1 ? document.querySelector(targetId) : null;
                 
                 if (targetElement) {
                     window.scrollTo({
@@ -114,8 +114,8 @@
                 caption: "Gourmet Appetizers"
             },
             {
-                image: "https://images.unsplash.com/photo-1606787366850-de6330128bfc?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80",
-                caption: "Corporate Event Catering"
+                image: "https://images.unsplash.com/photo-1603360946369-dc9bb6258143?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1635&q=80",
+                caption: "Suya Platter"
             },
             {
                 image: "https://images.unsplash.com/photo-1601050690597-df0568f70950?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80",
@@ -265,36 +265,159 @@ galleryItems.forEach((item, i) => {
             setInterval(() => setHeroSlide((currentHero + 1) % heroSlides.length), 5000);
         }
 
-        // Form submission
-        const contactForm = document.querySelector('form');
-        contactForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            
-            // Get form values
-            const templateParams = {
-                name: document.getElementById('name').value,
-                email: document.getElementById('email').value,
-                phone: document.getElementById('phone').value,
-                eventType: document.getElementById('event-type').value,
-                message: document.getElementById('message').value,
-                year: new Date().getFullYear(),
+        // ===== ENQUIRY FORM =====
+        // Old behaviour: emailjs.send(...) with no emailjs.init/public key
+        // anywhere in the repo, so submissions could only fail behind an
+        // alert. Now the form validates, shows a summary, and hands off to
+        // WhatsApp with the details prefilled. Nothing is sent by this code;
+        // the visitor presses send in WhatsApp themselves.
+        const enquiryForm = document.getElementById('enquiry-form');
+        const enquirySummary = document.getElementById('enquiry-summary');
+        const KMJ_WHATSAPP_PRIMARY = '2348141530308';
+        const KMJ_WHATSAPP_ALT = '2349050634373';
+        const FIELD_IDS = {
+            name: 'name',
+            email: 'email',
+            phone: 'phone',
+            eventType: 'event-type',
+            eventDate: 'event-date',
+            guestCount: 'guest-count'
+        };
+
+        if (enquiryForm && window.KMJEnquiry) {
+            const dateInput = document.getElementById('event-date');
+            if (dateInput) dateInput.min = window.KMJEnquiry.todayLocalString();
+
+            function readEnquiry() {
+                return {
+                    name: document.getElementById('name').value,
+                    email: document.getElementById('email').value,
+                    phone: document.getElementById('phone').value,
+                    eventType: document.getElementById('event-type').value,
+                    eventDate: document.getElementById('event-date').value,
+                    guestCount: document.getElementById('guest-count').value,
+                    dietary: [...enquiryForm.querySelectorAll('input[name="dietary"]:checked')].map(el => el.value),
+                    dietaryOther: document.getElementById('dietary-other').value,
+                    message: document.getElementById('message').value
+                };
             }
-                    
-            // send this data to your email
-            emailjs.send(
-                "service_vcutf9w",
-                "template_5d5j77t",
-                templateParams
-            )
-            .then(() => {
-                alert("Thank you for your message! We’ll get back to you shortly.");
-                contactForm.reset();
-             })
-             .catch((error) => {
-                 console.error("Email failed:", error);
-                 alert("Something went wrong. Please try again.");
-             });
-        });
+
+            function showErrors(errors) {
+                let firstInvalid = null;
+                Object.entries(FIELD_IDS).forEach(([field, id]) => {
+                    const input = document.getElementById(id);
+                    const errorEl = document.getElementById(id + '-error');
+                    if (errors[field]) {
+                        if (errorEl) {
+                            errorEl.textContent = errors[field];
+                            errorEl.classList.remove('hidden');
+                        }
+                        if (input) {
+                            input.setAttribute('aria-invalid', 'true');
+                            input.classList.add('border-red-500');
+                            if (!firstInvalid) firstInvalid = input;
+                        }
+                    } else {
+                        if (errorEl) {
+                            errorEl.textContent = '';
+                            errorEl.classList.add('hidden');
+                        }
+                        if (input) {
+                            input.removeAttribute('aria-invalid');
+                            input.classList.remove('border-red-500');
+                        }
+                    }
+                });
+                return firstInvalid;
+            }
+
+            // Clear a field's error as soon as the visitor starts fixing it.
+            Object.values(FIELD_IDS).forEach(id => {
+                const input = document.getElementById(id);
+                if (!input) return;
+                input.addEventListener('input', () => {
+                    const errorEl = document.getElementById(id + '-error');
+                    if (errorEl) {
+                        errorEl.textContent = '';
+                        errorEl.classList.add('hidden');
+                    }
+                    input.removeAttribute('aria-invalid');
+                    input.classList.remove('border-red-500');
+                });
+            });
+
+            enquiryForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                const { values, errors } = window.KMJEnquiry.validateEnquiry(readEnquiry());
+                const firstInvalid = showErrors(errors);
+
+                if (firstInvalid) {
+                    if (enquirySummary) enquirySummary.classList.add('hidden');
+                    firstInvalid.focus();
+                    firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    return;
+                }
+
+                if (enquirySummary) {
+                    const list = document.getElementById('enquiry-summary-list');
+                    list.textContent = '';
+                    window.KMJEnquiry.summaryRows(values).forEach(([label, value]) => {
+                        const row = document.createElement('div');
+                        row.className = 'flex flex-col sm:flex-row sm:gap-4';
+                        const term = document.createElement('dt');
+                        term.className = 'font-bold sm:w-40 sm:flex-shrink-0';
+                        term.textContent = label;
+                        const detail = document.createElement('dd');
+                        detail.className = 'text-gray-600 dark:text-gray-300 break-words min-w-0';
+                        detail.textContent = value;
+                        row.append(term, detail);
+                        list.appendChild(row);
+                    });
+                    document.getElementById('whatsapp-handoff').href =
+                        window.KMJEnquiry.whatsappUrl(KMJ_WHATSAPP_PRIMARY, values);
+                    document.getElementById('whatsapp-handoff-alt').href =
+                        window.KMJEnquiry.whatsappUrl(KMJ_WHATSAPP_ALT, values);
+                    enquirySummary.classList.remove('hidden');
+                    enquirySummary.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+
+            // "Request Full Menu" shows the menu and also prepares the form,
+            // so the request is already filled in when the visitor gets there.
+            document.querySelectorAll('[data-request-menu]').forEach(link => {
+                link.addEventListener('click', () => {
+                    const eventType = document.getElementById('event-type');
+                    if (eventType && !eventType.value) eventType.value = 'full-menu';
+                    const message = document.getElementById('message');
+                    const requestLine = 'Please send the full menu.';
+                    if (message && !message.value.includes(requestLine)) {
+                        message.value = message.value.trim()
+                            ? requestLine + '\n' + message.value
+                            : requestLine;
+                    }
+                });
+            });
+        }
+
+        // ===== NEWSLETTER (no signup backend yet, so say so plainly) =====
+        const newsletterForm = document.getElementById('newsletter-form');
+        if (newsletterForm) {
+            newsletterForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                const note = document.getElementById('newsletter-note');
+                const email = document.getElementById('newsletter-email').value.trim();
+                if (note) {
+                    note.textContent = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+                        ? 'Thanks. Newsletter signup is not set up yet, so please message us on WhatsApp and we will keep you posted.'
+                        : 'Please add a valid email address.';
+                    note.classList.remove('hidden');
+                }
+            });
+        }
+
+        // ===== FOOTER YEAR =====
+        const yearEl = document.getElementById('current-year');
+        if (yearEl) yearEl.textContent = new Date().getFullYear();
 
         // ===== STAGGER DELAYS ON SERVICE CARDS =====
         document.querySelectorAll('.service-card[data-animate]').forEach((el, i) => {
